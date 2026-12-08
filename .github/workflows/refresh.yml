@@ -1,0 +1,18 @@
+name: refresh viral videos
+
+on:
+  schedule:
+    - cron: "0 21 * * *"   # 06:00 Asia/Seoul
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: wake the service
+        run: curl -sS --retry 5 --retry-all-errors "${{ secrets.APP_URL }}/healthz"
+      - name: trigger scrape
+        run: |
+          curl -sS -X POST \
+            -H "X-Refresh-Token: ${{ secrets.REFRESH_TOKEN }}" \
+            "${{ secrets.APP_URL }}/api/refresh?days=14&min_views=30000"

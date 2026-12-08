@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viral Skincare Videos</title>
+<style>
+  :root {
+    --bg: #0f1113;
+    --panel: #171a1d;
+    --panel-2: #1f2327;
+    --line: #2a2f34;
+    --fg: #e8eaed;
+    --muted: #949ba4;
+    --accent: #5ad1a8;
+    --accent-dim: #2b6a57;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+          "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20; background: rgba(15,17,19,.93);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+    padding: 14px 22px;
+  }
+  .bar { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 17px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .controls {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    margin-top: 12px;
+  }
+  select, input, button {
+    background: var(--panel-2); color: var(--fg); border: 1px solid var(--line);
+    border-radius: 7px; padding: 7px 10px; font-size: 13px; font-family: inherit;
+  }
+  input[type=search] { min-width: 210px; }
+  input[type=number] { width: 100px; }
+  button { cursor: pointer; }
+  button:hover { border-color: #3c444b; }
+  button.primary {
+    background: var(--accent-dim); border-color: var(--accent-dim);
+    color: #eafff7; font-weight: 600;
+  }
+  button.primary:hover { background: #347f68; }
+  main { padding: 20px 22px 60px; }
+  .grid {
+    display: grid; gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 11px;
+    overflow: hidden; display: flex; flex-direction: column;
+    transition: border-color .15s, transform .15s;
+  }
+  .card:hover { border-color: #3d454c; transform: translateY(-2px); }
+  .thumb {
+    position: relative; aspect-ratio: 16 / 9; background: #0a0c0d;
+    cursor: pointer; overflow: hidden;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .views {
+    position: absolute; left: 8px; bottom: 8px; background: rgba(0,0,0,.78);
+    color: #fff; font-size: 12px; font-weight: 650; padding: 3px 7px;
+    border-radius: 5px; letter-spacing: .01em;
+  }
+  .body { padding: 11px 12px 13px; display: flex; flex-direction: column;
+          gap: 7px; flex: 1; }
+  .title {
+    font-size: 13.5px; font-weight: 550; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .sub { color: var(--muted); font-size: 12px; display: flex; gap: 8px;
+         flex-wrap: wrap; margin-top: auto; }
+  .sub a { color: var(--muted); text-decoration: none; }
+  .sub a:hover { color: var(--fg); }
+  .open { color: var(--accent); font-size: 12px; text-decoration: none;
+          font-weight: 600; }
+  .empty { color: var(--muted); padding: 60px 0; text-align: center; }
+  .pager { display: flex; gap: 10px; justify-content: center;
+           align-items: center; margin-top: 28px; color: var(--muted);
+           font-size: 13px; }
+  dialog {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+    color: var(--fg); padding: 0; width: min(880px, 92vw);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.72); }
+  .player { aspect-ratio: 16 / 9; width: 100%; background: #000; }
+  .player iframe { width: 100%; height: 100%; border: 0; }
+  .dlg-body { padding: 14px 16px 16px; display: flex; flex-direction: column;
+              gap: 8px; }
+  .dlg-body h2 { font-size: 15px; margin: 0; font-weight: 600; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--panel-2); border: 1px solid var(--line);
+    padding: 10px 16px; border-radius: 8px; font-size: 13px; display: none;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Viral Skincare Videos</h1>
+    <span class="meta" id="stats">loading</span>
+  </div>
+  <div class="controls">
+    <select id="format">
+      <option value="all">Any length</option>
+      <option value="short">Shorts / Reels</option>
+      <option value="long">Long form</option>
+    </select>
+    <select id="days">
+      <option value="7">Last 7 days</option>
+      <option value="14" selected>Last 14 days</option>
+      <option value="30">Last 30 days</option>
+      <option value="90">Last 90 days</option>
+      <option value="0">All time</option>
+    </select>
+    <input type="number" id="minViews" value="30000" step="10000" min="0"
+           title="Minimum views">
+    <input type="search" id="q" placeholder="Search title or channel">
+    <select id="sort">
+      <option value="views">Most viewed</option>
+      <option value="published_at">Newest published</option>
+      <option value="first_seen">Newest found</option>
+      <option value="likes">Most liked</option>
+    </select>
+    <button id="exportBtn">Export CSV</button>
+    <button id="refreshBtn" class="primary">Run scrape</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">
+    Nothing stored yet for these filters. Run a scrape to populate.
+  </div>
+  <div class="pager">
+    <button id="prev">Previous</button>
+    <span id="pageInfo"></span>
+    <button id="next">Next</button>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <div class="player" id="player"></div>
+  <div class="dlg-body">
+    <h2 id="dlgTitle"></h2>
+    <div class="sub" id="dlgSub"></div>
+    <div><a class="open" id="dlgLink" target="_blank" rel="noopener">Open original</a></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let page = 1, total = 0, perPage = 60;
+
+const nf = n => (n || 0).toLocaleString();
+const ago = iso => {
+  if (!iso) return "";
+  const d = Math.floor((Date.now() - new Date(iso)) / 86400000);
+  if (d <= 0) return "today";
+  if (d === 1) return "1 day ago";
+  if (d < 30) return d + " days ago";
+  return Math.floor(d / 30) + " mo ago";
+};
+
+function params() {
+  return new URLSearchParams({
+    format: $("#format").value,
+    days: $("#days").value,
+    min_views: $("#minViews").value || 0,
+    q: $("#q").value.trim(),
+    sort: $("#sort").value,
+    page, per_page: perPage,
+  });
+}
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 4000);
+}
+
+async function load() {
+  const r = await fetch("/api/videos?" + params());
+  const data = await r.json();
+  total = data.total;
+  const grid = $("#grid");
+  grid.innerHTML = "";
+  $("#empty").style.display = data.items.length ? "none" : "block";
+
+  for (const v of data.items) {
+    const card = document.createElement("div");
+    card.className = "card";
+    const thumb = v.thumbnail
+      ? `<img loading="lazy" src="${v.thumbnail}" alt="">`
+      : `<div style="display:grid;place-items:center;height:100%;color:#555">no thumbnail</div>`;
+    card.innerHTML = `
+      <div class="thumb">
+        ${thumb}
+        <span class="views">${nf(v.views)} views</span>
+      </div>
+      <div class="body">
+        <div class="title">${escapeHtml(v.title) || "(no title)"}</div>
+        <div class="sub">
+          <a href="${v.channel_url || "#"}" target="_blank" rel="noopener">${escapeHtml(v.channel)}</a>
+          <span>${ago(v.published_at)}</span>
+          <span>${nf(v.likes)} likes</span>
+        </div>
+      </div>`;
+    card.querySelector(".thumb").onclick = () => openDlg(v);
+    grid.appendChild(card);
+  }
+
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  $("#pageInfo").textContent = `Page ${page} of ${pages} — ${nf(total)} videos`;
+  $("#prev").disabled = page <= 1;
+  $("#next").disabled = page >= pages;
+}
+
+function escapeHtml(s) {
+  return (s || "").replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function openDlg(v) {
+  $("#player").innerHTML = v.embed_url
+    ? `<iframe src="${v.embed_url}" allow="encrypted-media;fullscreen"
+         allowfullscreen referrerpolicy="origin"></iframe>`
+    : "";
+  $("#dlgTitle").textContent = v.title || "(no title)";
+  $("#dlgSub").textContent =
+    `${v.channel} — ${nf(v.views)} views — ${nf(v.likes)} likes — ${ago(v.published_at)}`;
+  $("#dlgLink").href = v.url;
+  $("#dlg").showModal();
+}
+$("#dlg").addEventListener("close", () => $("#player").innerHTML = "");
+$("#dlg").addEventListener("click", e => {
+  if (e.target.id === "dlg") $("#dlg").close();
+});
+
+async function loadStats() {
+  const s = await (await fetch("/api/stats")).json();
+  $("#stats").textContent = `${nf(s.total_videos)} videos` +
+    (s.last_refresh ? ` — updated ${ago(s.last_refresh)}` : "");
+}
+
+for (const id of ["format", "days", "sort"])
+  $("#" + id).onchange = () => { page = 1; load(); };
+$("#minViews").onchange = () => { page = 1; load(); };
+let t;
+$("#q").oninput = () => { clearTimeout(t); t = setTimeout(() => { page = 1; load(); }, 300); };
+$("#prev").onclick = () => { if (page > 1) { page--; load(); } };
+$("#next").onclick = () => { page++; load(); };
+$("#exportBtn").onclick = () => {
+  const p = params(); p.delete("page"); p.delete("per_page"); p.delete("sort");
+  window.open("/api/export.csv?" + p, "_blank");
+};
+$("#refreshBtn").onclick = async () => {
+  const token = localStorage.getItem("refreshToken") || "";
+  const btn = $("#refreshBtn");
+  btn.disabled = true; btn.textContent = "Scraping...";
+  try {
+    const r = await fetch("/api/refresh?days=" + $("#days").value +
+      "&min_views=" + ($("#minViews").value || 30000), {
+      method: "POST", headers: { "X-Refresh-Token": token },
+    });
+    if (!r.ok) throw new Error(await r.text());
+    toast("Scrape started in the background. Reload in a minute or two.");
+  } catch (e) {
+    toast("Refresh failed: " + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "Run scrape";
+  }
+};
+
+loadStats(); load();
+setInterval(loadStats, 60000);
+</script>
+</body>
+</html>

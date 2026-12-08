@@ -1,0 +1,30 @@
+# Free deploy. The web service is free (sleeps after 15 min idle, 750 h/month).
+#
+# Do NOT use a Render-managed free Postgres: it expires 30 days after creation
+# and is then deleted. Create a free database at neon.tech or supabase.com,
+# which run indefinitely, and paste its connection string into DATABASE_URL
+# in the Render dashboard.
+#
+# Because a free service sleeps, the scrape is triggered by the GitHub Actions
+# cron in .github/workflows/refresh.yml rather than in-process.
+services:
+  - type: web
+    name: viral-video-tracker
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false          # paste the Neon/Supabase connection string here
+      - key: REFRESH_TOKEN
+        generateValue: true
+      - key: YOUTUBE_REGION
+        value: KR
+      - key: MIN_VIEWS
+        value: "30000"
+      - key: SCRAPE_DAYS
+        value: "14"
+      - key: TZ
+        value: Asia/Seoul
