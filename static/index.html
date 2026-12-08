@@ -246,10 +246,16 @@ $("#dlg").addEventListener("click", e => {
   if (e.target.id === "dlg") $("#dlg").close();
 });
 
+let lastStored = null;
+
 async function loadStats() {
   const s = await (await fetch("/api/stats")).json();
   $("#stats").textContent = `${nf(s.total_videos)} videos` +
     (s.last_refresh ? ` — updated ${ago(s.last_refresh)}` : "");
+  // the grid is a separate request; refresh it when the stored count moves
+  if (lastStored !== null && s.total_videos !== lastStored) load();
+  lastStored = s.total_videos;
+  return s.total_videos;
 }
 
 for (const id of ["format", "days", "sort"])
@@ -295,13 +301,25 @@ $("#refreshBtn").onclick = async () => {
     }
 
     if (!r.ok) throw new Error((await r.text()).slice(0, 200));
-    toast("Scrape started. It takes a minute or two; reload to see results.");
+    toast("Scrape started. Results will appear here as they land.");
+    watchForResults();
   } catch (e) {
     toast("Refresh failed: " + e.message);
   } finally {
     btn.disabled = false; btn.textContent = "Run scrape";
   }
 };
+
+// Poll briefly after a scrape so the user does not have to reload.
+let watchTimer = null;
+function watchForResults(seconds = 240) {
+  clearInterval(watchTimer);
+  const until = Date.now() + seconds * 1000;
+  watchTimer = setInterval(async () => {
+    if (Date.now() > until) { clearInterval(watchTimer); return; }
+    try { await loadStats(); } catch (e) { /* service may be waking */ }
+  }, 8000);
+}
 
 loadStats(); load();
 setInterval(loadStats, 60000);
