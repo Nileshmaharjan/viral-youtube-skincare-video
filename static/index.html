@@ -263,17 +263,39 @@ $("#exportBtn").onclick = () => {
   const p = params(); p.delete("page"); p.delete("per_page"); p.delete("sort");
   window.open("/api/export.csv?" + p, "_blank");
 };
+async function postRefresh(token) {
+  return fetch("/api/refresh?days=" + $("#days").value +
+    "&min_views=" + ($("#minViews").value || 30000), {
+    method: "POST", headers: { "X-Refresh-Token": token },
+  });
+}
+
 $("#refreshBtn").onclick = async () => {
-  const token = localStorage.getItem("refreshToken") || "";
   const btn = $("#refreshBtn");
   btn.disabled = true; btn.textContent = "Scraping...";
   try {
-    const r = await fetch("/api/refresh?days=" + $("#days").value +
-      "&min_views=" + ($("#minViews").value || 30000), {
-      method: "POST", headers: { "X-Refresh-Token": token },
-    });
-    if (!r.ok) throw new Error(await r.text());
-    toast("Scrape started in the background. Reload in a minute or two.");
+    let token = localStorage.getItem("refreshToken") || "";
+    let r = await postRefresh(token);
+
+    if (r.status === 401) {
+      // The server has a REFRESH_TOKEN set and this browser doesn't know it.
+      const entered = prompt(
+        "This server needs its refresh token.\n\n" +
+        "It's the REFRESH_TOKEN environment variable on the host. " +
+        "It will be remembered in this browser.");
+      if (!entered) { toast("Scrape cancelled."); return; }
+      token = entered.trim();
+      r = await postRefresh(token);
+      if (r.status === 401) {
+        localStorage.removeItem("refreshToken");
+        toast("That token was rejected. Check REFRESH_TOKEN on the server.");
+        return;
+      }
+      localStorage.setItem("refreshToken", token);
+    }
+
+    if (!r.ok) throw new Error((await r.text()).slice(0, 200));
+    toast("Scrape started. It takes a minute or two; reload to see results.");
   } catch (e) {
     toast("Refresh failed: " + e.message);
   } finally {
